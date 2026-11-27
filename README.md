@@ -34,6 +34,8 @@ Calendário editorial, prévia do Instagram e aprovação de conteúdo pelo clie
 
 Colaboradores: Equipe e ajustes > Convidar (chega um e-mail para criar senha).
 
+Projeto ativo: a Vercel chama `/api/manter-ativo` todo dia às 9h (Brasília), o que impede o Supabase grátis de pausar por falta de uso. Opcional: crie a variável `CRON_SECRET` na Vercel para que só ela possa chamar esse endereço.
+
 ## Rodar e testar
 ```bash
 npm install

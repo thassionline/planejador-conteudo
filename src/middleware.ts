@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // O portal do cliente (/r) e a API dele são públicos: o token é validado no servidor a cada chamada.
-const PUBLICAS = ['/entrar', '/auth', '/r/', '/api/revisao/'];
+const PUBLICAS = ['/entrar', '/auth', '/r/', '/api/revisao/', '/api/manter-ativo'];
 
 export async function middleware(req: NextRequest) {
   let resposta = NextResponse.next({ request: req });
