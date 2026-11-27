@@ -258,8 +258,8 @@ export function Planejador({ clienteId }: { clienteId: string }) {
   const marcadorAgencia = (p: Post) => p.tipo === 'existente' ? null : <span className="absolute bottom-1.5 left-1.5 h-2.5 w-2.5 rounded-full border-2 border-white shadow" style={{ background: APROVACAO[p.aprovacao].cor }} title={APROVACAO[p.aprovacao].rotulo} />;
 
   const painelFeed = (grande = false) => (
-    <div className={clsx('flex flex-col', grande ? '' : 'cartao overflow-hidden')}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-borda px-3 py-2.5">
+    <div className={clsx('flex flex-col', grande ? '' : 'cartao')}>
+      <div className={clsx('flex flex-wrap items-center gap-2 border-b border-borda bg-cartao px-3 py-2.5', !grande && 'sticky top-0 z-10')}>
         <select className="campo w-auto py-1.5 text-[12.5px]" value={modo} onChange={(e) => setModo(e.target.value as ModoFeed)} aria-label="Visualização do feed">
           {(Object.keys(MODOS_FEED) as ModoFeed[]).map((k) => <option key={k} value={k}>{MODOS_FEED[k]}</option>)}
         </select>
@@ -395,7 +395,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
             <div className="mx-auto mt-40 h-14 w-1 rounded-full bg-borda" />
           </div>
 
-          <aside className={clsx('shrink-0 lg:sticky lg:top-[68px] lg:w-[var(--lf)]', aba !== 'feed' && 'hidden lg:block')} style={{ ['--lf' as string]: `${larguraFeed}px` }}>
+          <aside className={clsx('shrink-0 lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-88px)] lg:w-[var(--lf)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-cartao', aba !== 'feed' && 'hidden lg:block')} style={{ ['--lf' as string]: `${larguraFeed}px` }}>
             {painelFeed()}
           </aside>
           <section className={clsx(aba !== 'aprovacoes' && 'hidden', 'lg:hidden')}>{listaAprovacoes}</section>
