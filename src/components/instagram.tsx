@@ -72,18 +72,39 @@ export function Miniatura({ midia, capa, urlDe, className }: { midia: { path: st
   return <img src={url} alt="" loading="lazy" draggable={false} className={clsx('h-full w-full object-cover', className)} style={estilo} />;
 }
 
-export function Grade<T extends PostVisual>({ posts, urlDe, proporcaoGrade = '3:4', aoAbrir, sobreposicao, numerar, vazio }: {
+export function Grade<T extends PostVisual>({ posts, urlDe, proporcaoGrade = '3:4', aoAbrir, sobreposicao, numerar, vazio, organizar, podeMover, aoMover }: {
   posts: T[]; urlDe: UrlDe; proporcaoGrade?: string; aoAbrir?: (p: T) => void; sobreposicao?: (p: T, i: number) => ReactNode; numerar?: boolean; vazio?: ReactNode;
+  /** modo organizar: arrastar (computador) ou tocar no post e depois no lugar (celular) */
+  organizar?: boolean; podeMover?: (p: T) => boolean; aoMover?: (origemId: string, destinoId: string) => void;
 }) {
   const r = proporcao(proporcaoGrade);
+  const [pego, setPego] = useState<string | null>(null);
+  const [alvo, setAlvo] = useState<string | null>(null);
+  useEffect(() => { if (!organizar) { setPego(null); setAlvo(null); } }, [organizar]);
   if (!posts.length) return <div className="px-6 py-14 text-center text-[13px] text-texto-2">{vazio || 'Nenhuma publicação neste filtro.'}</div>;
   const resto = (3 - (posts.length % 3)) % 3;
+  const mover = (origem: string, destino: string) => { setPego(null); setAlvo(null); if (origem !== destino) aoMover?.(origem, destino); };
   return (
     <div className="grid grid-cols-3 gap-[2px]">
       {posts.map((p, i) => {
         const capa = capaDoPost(p);
+        const movel = !organizar || !podeMover || podeMover(p);
+        const clicar = () => {
+          if (!organizar) return aoAbrir?.(p);
+          if (pego) return mover(pego, p.id);
+          if (movel) setPego(p.id);
+        };
         return (
-          <button key={p.id} type="button" onClick={() => aoAbrir?.(p)} className="group relative overflow-hidden bg-suave text-left" style={{ aspectRatio: `1 / ${r}` }} aria-label={`Abrir publicação ${i + 1}`}>
+          <button key={p.id} type="button" onClick={clicar}
+            draggable={!!organizar && movel}
+            onDragStart={(e) => { e.dataTransfer.setData('text/grade', p.id); e.dataTransfer.effectAllowed = 'move'; setPego(p.id); }}
+            onDragEnd={() => { setPego(null); setAlvo(null); }}
+            onDragOver={(e) => { if (organizar) { e.preventDefault(); setAlvo(p.id); } }}
+            onDragLeave={() => setAlvo((a) => (a === p.id ? null : a))}
+            onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/grade'); if (id) mover(id, p.id); }}
+            className={clsx('group relative overflow-hidden bg-suave text-left', organizar && movel && 'cursor-grab active:cursor-grabbing',
+              pego === p.id && 'opacity-50 ring-4 ring-inset ring-principal', alvo === p.id && pego !== p.id && 'ring-4 ring-inset ring-principal/60')}
+            style={{ aspectRatio: `1 / ${r}` }} aria-label={organizar ? (pego ? `Colocar na posição ${i + 1}` : `Mover publicação ${i + 1}`) : `Abrir publicação ${i + 1}`}>
             <Miniatura midia={capa} capa={p.capa} urlDe={urlDe} />
             <span className="absolute right-1.5 top-1.5 flex gap-1 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.6)]">
               {p.fixado && <Pin size={15} fill="white" />}
@@ -91,7 +112,8 @@ export function Grade<T extends PostVisual>({ posts, urlDe, proporcaoGrade = '3:
             </span>
             {numerar && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 text-[11px] font-semibold text-white">{i + 1}</span>}
             {sobreposicao?.(p, i)}
-            <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
+            {organizar && !movel && <span className="absolute inset-0 flex items-center justify-center bg-white/55 text-[10.5px] font-medium text-texto-2">fixo</span>}
+            <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
           </button>
         );
       })}

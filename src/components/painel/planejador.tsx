@@ -24,6 +24,8 @@ import { Biblioteca } from './biblioteca';
 import { PerfilCliente } from './perfil-cliente';
 import { Sino } from './sino';
 import { ExcluirPosts } from './excluir';
+import { movelNaGrade, reordenarGrade } from '@/lib/fila';
+import { LayoutGrid } from 'lucide-react';
 import { capaDoPost } from '@/lib/feed';
 
 type Filtro = 'todos' | 'rascunho' | 'aguardando' | 'ajustes' | 'aprovado' | 'existente';
@@ -58,6 +60,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
   const [menu, setMenu] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [excluir, setExcluir] = useState<string[] | null>(null);
+  const [organizar, setOrganizar] = useState(false);
   const [salvamento, setSalvamento] = useState<Salvamento>('ok');
   const [confirmar, setConfirmar] = useState<null | { titulo: string; texto: string; rotulo: string; perigo?: boolean; fazer: () => void }>(null);
   const arrastando = useRef(false);
@@ -155,6 +158,24 @@ export function Planejador({ clienteId }: { clienteId: string }) {
     }).then((n) => n !== null && avisar(n ? `${n} post(s) enviados para aprovação` : 'Nada para enviar (só rascunhos e ajustes podem ser enviados).', n ? 'ok' : 'info')),
     lixeira: (ids) => setExcluir(ids),
   };
+
+  async function moverNaGrade(origem: string, destino: string) {
+    const lista = ordenarFeed(posts || [], modo, ate || null);
+    const ms = reordenarGrade(lista, origem, destino);
+    if (!ms.length) return;
+    const aprovados = ms.filter((m) => m.post.aprovacao === 'aprovado' && m.para !== m.post.publicar_em).length;
+    // mostra a nova ordem na hora; grava em seguida
+    setPosts((l) => l?.map((p) => { const m = ms.find((x) => x.post.id === p.id); return m ? { ...p, publicar_em: m.para, ordem_manual: m.ordem } : p; }) || l);
+    await executar(async () => {
+      let falhas = 0;
+      for (const m of ms) {
+        const { data, error } = await supabaseNavegador().from('posts').update({ publicar_em: m.para, ordem_manual: m.ordem }).eq('id', m.post.id).eq('revisao', m.post.revisao).select();
+        if (error || !data?.length) falhas++;
+        else substituir(data[0] as Post);
+      }
+      if (falhas) { await carregar(); throw new Error('conflito'); }
+    }, aprovados && agencia?.reaprovar_ao_mudar_data ? `Grade reorganizada. ${aprovados} post(s) aprovado(s) voltaram para rascunho pela regra da agência.` : 'Grade reorganizada');
+  }
 
   // ---------- derivados ----------
   const periodo = useMemo(() => {
@@ -260,6 +281,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
         <label className="flex items-center gap-1.5 text-[12px] text-texto-2" title="Como ficará meu feed até esta data">Até<input type="date" className="campo w-auto py-1 text-[12.5px]" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
         {ate && <button className="text-[12px] text-texto-2 underline" onClick={() => setAte('')}>limpar</button>}
         <div className="flex-1" />
+        <button className={clsx('btn h-8 py-0 text-[12.5px]', organizar && 'border-principal bg-principal text-white hover:bg-principal')} onClick={() => setOrganizar(!organizar)} title="Arraste os posts para mudar a ordem da grade"><LayoutGrid size={14} />{organizar ? 'Concluir' : 'Organizar grade'}</button>
         {!grande && <button className="btn-icone h-8 w-8" onClick={() => setAmpliado(true)} aria-label="Ampliar prévia" title="Ampliar"><Maximize2 size={15} /></button>}
         <button className="btn-icone h-8 w-8" onClick={() => setPainel('exportar')} aria-label="Exportar" title="Exportar"><Download size={15} /></button>
       </div>
@@ -271,7 +293,9 @@ export function Planejador({ clienteId }: { clienteId: string }) {
             {stories.map((s) => <button key={s.id} onClick={() => acoes.abrir(s)} className="h-12 w-8 shrink-0 overflow-hidden rounded ring-2 ring-pink-400"><Miniatura midia={capaDoPost(s)} capa={s.capa} urlDe={urlDe} /></button>)}
           </div>
         )}
+        {organizar && <div className="border-b border-borda bg-principal-suave/60 px-4 py-2 text-[12.5px]">Arraste um post para o lugar desejado. No celular: toque no post e depois no lugar. As datas são trocadas entre os posts; os marcados como fixo (já publicados, agendados ou fixados) não saem do lugar.</div>}
         <Grade posts={feed} urlDe={urlDe} proporcaoGrade={cliente.proporcao_grade} aoAbrir={(p) => { setAmpliado(false); acoes.abrir(p); }} sobreposicao={marcadorAgencia}
+          organizar={organizar} podeMover={movelNaGrade} aoMover={moverNaGrade}
           vazio={<>Nenhuma publicação.<br /><button className="mt-2 font-medium text-principal" onClick={() => acoes.novo(hojeChave())}>Criar a primeira</button></>} />
         <AvisoPrevia />
       </div>

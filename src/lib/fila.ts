@@ -26,3 +26,33 @@ export function planoPuxar(ids: string[], lista: Post[]): Mudanca[] {
   return mudancas;
 }
 
+
+export type MudancaGrade = { post: Post; para: string; ordem: number };
+
+/** pode mudar de lugar na grade: planejado, ainda não agendado/publicado e não fixado */
+export function movelNaGrade(p: Pick<Post, 'tipo' | 'publicacao' | 'fixado'>) {
+  return p.tipo === 'planejado' && p.publicacao === 'pendente' && !p.fixado;
+}
+
+/**
+ * Organizar a grade: o post "origem" passa a ocupar o lugar do "destino".
+ * As datas dos posts móveis continuam as mesmas; só muda qual post sai em cada uma
+ * (o mais acima na grade recebe a data mais recente). ordem_manual desempata datas iguais.
+ * `grade` é a lista na ordem exibida (mais recente primeiro).
+ */
+export function reordenarGrade(grade: Post[], origemId: string, destinoId: string): MudancaGrade[] {
+  const de = grade.findIndex((p) => p.id === origemId);
+  const para = grade.findIndex((p) => p.id === destinoId);
+  if (de < 0 || para < 0 || de === para || !movelNaGrade(grade[de])) return [];
+  const nova = grade.filter((p) => p.id !== origemId);
+  nova.splice(para, 0, grade[de]);
+  const moveis = nova.filter(movelNaGrade);
+  const vagas = moveis.map((p) => p.publicar_em).sort().reverse();
+  const n = moveis.length;
+  const mudancas: MudancaGrade[] = [];
+  moveis.forEach((p, i) => {
+    const ordem = n - i;
+    if (p.publicar_em !== vagas[i] || p.ordem_manual !== ordem) mudancas.push({ post: p, para: vagas[i], ordem });
+  });
+  return mudancas;
+}
