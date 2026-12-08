@@ -27,8 +27,8 @@ function deTela(p: Post | null, dia: string, tipo: 'planejado' | 'existente'): R
 }
 const conteudoDe = (r: Rascunho) => JSON.stringify([r.formato, r.legenda, r.midias, r.capa]);
 
-export function Editor({ aberto, post, diaInicial, tipoInicial = 'planejado', cliente, aoFechar, aoSalvo }: {
-  aberto: boolean; post: Post | null; diaInicial: string; tipoInicial?: 'planejado' | 'existente'; cliente: Cliente; aoFechar: () => void; aoSalvo: (p: Post | null) => void;
+export function Editor({ aberto, post, diaInicial, tipoInicial = 'planejado', cliente, aoFechar, aoSalvo, aoPedirExclusao }: {
+  aberto: boolean; post: Post | null; diaInicial: string; tipoInicial?: 'planejado' | 'existente'; cliente: Cliente; aoFechar: () => void; aoSalvo: (p: Post | null) => void; aoPedirExclusao?: (p: Post) => void;
 }) {
   const { agencia, eu } = useAgencia();
   const urlDe = useUrls();
@@ -271,7 +271,7 @@ export function Editor({ aberto, post, diaInicial, tipoInicial = 'planejado', cl
         {post?.data_alterada_apos_aprovacao && <span className="pilula text-atencao">Data alterada depois da aprovação</span>}</div>}
       rodape={
         <div className="flex flex-wrap items-center gap-2">
-          {post && <button className="btn-perigo" onClick={() => setConfirmar({ titulo: 'Mover para a lixeira?', texto: 'Dá para recuperar depois pela Lixeira.', rotulo: 'Mover', perigo: true, fazer: lixeira })}><Trash2 size={15} /><span className="hidden sm:inline">Lixeira</span></button>}
+          {post && <button className="btn-perigo" onClick={() => { if (aoPedirExclusao) { try { localStorage.removeItem(chaveLocal); } catch {} aoPedirExclusao(post); } else setConfirmar({ titulo: 'Mover para a lixeira?', texto: 'Dá para recuperar depois pela Lixeira.', rotulo: 'Mover', perigo: true, fazer: lixeira }); }}><Trash2 size={15} /><span className="hidden sm:inline">Lixeira</span></button>}
           <div className="flex-1" />
           {sujo && <span className="hidden text-[12px] text-texto-2 sm:inline">Alterações não salvas</span>}
           <button className="btn" onClick={fechar}>Cancelar</button>

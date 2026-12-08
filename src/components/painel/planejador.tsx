@@ -23,6 +23,7 @@ import { Compartilhar } from './compartilhar';
 import { Biblioteca } from './biblioteca';
 import { PerfilCliente } from './perfil-cliente';
 import { Sino } from './sino';
+import { ExcluirPosts } from './excluir';
 import { capaDoPost } from '@/lib/feed';
 
 type Filtro = 'todos' | 'rascunho' | 'aguardando' | 'ajustes' | 'aprovado' | 'existente';
@@ -56,6 +57,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
   const [painel, setPainel] = useState<null | 'compartilhar' | 'biblioteca' | 'perfil' | 'lixeira' | 'duplicar' | 'exportar'>(null);
   const [menu, setMenu] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [excluir, setExcluir] = useState<string[] | null>(null);
   const [salvamento, setSalvamento] = useState<Salvamento>('ok');
   const [confirmar, setConfirmar] = useState<null | { titulo: string; texto: string; rotulo: string; perigo?: boolean; fazer: () => void }>(null);
   const arrastando = useRef(false);
@@ -151,15 +153,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
       setSelecionados(new Set());
       return data;
     }).then((n) => n !== null && avisar(n ? `${n} post(s) enviados para aprovação` : 'Nada para enviar (só rascunhos e ajustes podem ser enviados).', n ? 'ok' : 'info')),
-    lixeira: (ids) => setConfirmar({
-      titulo: ids.length > 1 ? `Mover ${ids.length} posts para a lixeira?` : 'Mover para a lixeira?', texto: 'Dá para recuperar depois pela Lixeira.', rotulo: 'Mover', perigo: true,
-      fazer: () => executar(async () => {
-        const { error } = await supabaseNavegador().from('posts').update({ excluido_em: new Date().toISOString() }).in('id', ids);
-        if (error) throw error;
-        setPosts((l) => l?.filter((x) => !ids.includes(x.id)) || l);
-        setSelecionados(new Set());
-      }, 'Movido para a lixeira'),
-    }),
+    lixeira: (ids) => setExcluir(ids),
   };
 
   // ---------- derivados ----------
@@ -413,7 +407,9 @@ export function Planejador({ clienteId }: { clienteId: string }) {
         </div>
       )}
 
-      {editor && <Editor aberto post={editor.post} diaInicial={editor.dia} tipoInicial={editor.tipo} cliente={cliente} aoFechar={() => setEditor(null)}
+      <ExcluirPosts ids={excluir} posts={posts} reaprovarAoMudarData={!!agencia?.reaprovar_ao_mudar_data} aoFechar={() => setExcluir(null)}
+        aoConcluir={(ids) => { setExcluir(null); setSelecionados(new Set()); setPosts((l) => l?.filter((x) => !ids.includes(x.id)) || l); carregar(); }} />
+      {editor && <Editor aberto post={editor.post} aoPedirExclusao={(p) => { setEditor(null); setExcluir([p.id]); }} diaInicial={editor.dia} tipoInicial={editor.tipo} cliente={cliente} aoFechar={() => setEditor(null)}
         aoSalvo={(p) => { if (p) substituir(p); else if (editor.post) substituir(null, editor.post.id); setEditor(p ? { post: p, dia: chaveDia(p.publicar_em), tipo: p.tipo } : null); if (!p) carregar(); }} />}
       <Compartilhar aberto={painel === 'compartilhar'} cliente={cliente} posts={posts} aoFechar={() => setPainel(null)} aoMudar={carregar} />
       <Biblioteca aberto={painel === 'biblioteca'} cliente={cliente} aoFechar={() => setPainel(null)} />
