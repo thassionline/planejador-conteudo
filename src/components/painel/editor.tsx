@@ -304,9 +304,9 @@ export function Editor({ aberto, post, diaInicial, tipoInicial = 'planejado', cl
                 <p className="mt-2 text-[11.5px] text-slate-400">JPG, PNG, WEBP, MP4 ou MOV até {LIMITES.arquivoMb} MB</p>
               </div>
             ) : atual.tipo === 'video' ? (
-              <video key={atual.path} ref={videoRef} src={urlDe(atual.path) || undefined} controls playsInline crossOrigin="anonymous" className="max-h-[62dvh] max-w-full" />
+              <video key={atual.path} ref={videoRef} src={urlDe(atual.path) || undefined} controls playsInline preload="metadata" crossOrigin="anonymous" className="max-h-[62dvh] max-w-full" />
             ) : (
-              <img src={urlDe(atual.path) || undefined} alt="" className="max-h-[62dvh] max-w-full object-contain" />
+              <img src={urlDe(atual.path, 'media') || undefined} alt="" className="max-h-[62dvh] max-w-full object-contain" />
             )}
           </div>
           {(r.midias.length > 0 || envios.length > 0) && (

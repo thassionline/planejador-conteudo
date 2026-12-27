@@ -6,6 +6,7 @@ import { Modal, avisar } from '@/components/ui';
 import { Miniatura } from '@/components/instagram';
 import { supabaseNavegador } from '@/lib/supabase/navegador';
 import { enviarArquivo, formatarTamanho, useUrls, validarArquivo } from '@/lib/midia';
+import { variantesDe } from '@/lib/variantes';
 import { mensagemErro } from '@/lib/erros';
 import { dataHora } from '@/lib/datas';
 import type { Cliente, Midia } from '@/lib/tipos';
@@ -54,7 +55,7 @@ export function Biblioteca({ aberto, cliente, aoFechar, modoEscolha, aoEscolher 
   async function apagar(i: Item) {
     if (usos[i.path]) return avisar('Este arquivo está em uso em um post.', 'erro');
     const sb = supabaseNavegador();
-    await sb.storage.from('midias').remove([i.path]);
+    await sb.storage.from('midias').remove([i.path, ...variantesDe(i.path)]);
     const { error } = await sb.from('biblioteca').delete().eq('id', i.id);
     if (error) return avisar(mensagemErro(error), 'erro');
     setItens((x) => x.filter((y) => y.id !== i.id));

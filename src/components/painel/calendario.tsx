@@ -6,9 +6,9 @@ import { chaveDia, diaDaSemana, diaLongo, hojeChave, hora, somarDias } from '@/l
 import { capaDoPost } from '@/lib/feed';
 import { APROVACAO, FORMATOS, PUBLICACAO, type Post } from '@/lib/tipos';
 import { Miniatura } from '@/components/instagram';
+import type { UrlDe } from '@/lib/variantes';
 
 export type Visao = 'mes' | 'semana' | 'lista';
-type UrlDe = (p?: string | null) => string | null;
 
 export type AcoesPost = {
   abrir: (p: Post) => void;

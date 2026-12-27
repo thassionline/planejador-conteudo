@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { capaDoPost, proporcao } from '@/lib/feed';
 import type { Capa, Midia, PostVisual } from '@/lib/tipos';
+import { urlEhVariante, type UrlDe } from '@/lib/variantes';
 
 export type PerfilVisual = {
   nome: string;
@@ -17,8 +18,6 @@ export type PerfilVisual = {
   seguindo: string;
   destaques: { titulo: string; url?: string | null }[];
 };
-
-type UrlDe = (path?: string | null) => string | null;
 
 export function Perfil({ p, contadoresManuais = true }: { p: PerfilVisual; contadoresManuais?: boolean }) {
   const ini = (p.nome || p.usuario || '?').trim()[0]?.toUpperCase();
@@ -63,12 +62,12 @@ export function Perfil({ p, contadoresManuais = true }: { p: PerfilVisual; conta
 }
 
 export function Miniatura({ midia, capa, urlDe, className }: { midia: { path: string; tipo: 'imagem' | 'video' } | null; capa?: Capa; urlDe: UrlDe; className?: string }) {
-  const url = midia ? urlDe(midia.path) : null;
+  const url = midia ? urlDe(midia.path, 'mini') : null;
   const foco = capa?.foco ? `${capa.foco.x}% ${capa.foco.y}%` : '50% 50%';
   const estilo = { objectPosition: foco, transform: capa?.zoom && capa.zoom > 1 ? `scale(${capa.zoom})` : undefined, transformOrigin: foco };
   if (!midia) return <div className={clsx('flex h-full w-full items-center justify-center bg-suave text-[11px] text-texto-2', className)}>sem mídia</div>;
   if (!url) return <div className={clsx('h-full w-full animate-pulse bg-suave', className)} />;
-  if (midia.tipo === 'video') return <video src={`${url}#t=0.5`} muted playsInline preload="metadata" className={clsx('h-full w-full object-cover', className)} style={estilo} />;
+  if (midia.tipo === 'video' && !urlEhVariante(url)) return <video src={`${url}#t=0.5`} muted playsInline preload="metadata" className={clsx('h-full w-full object-cover', className)} style={estilo} />;
   return <img src={url} alt="" loading="lazy" draggable={false} className={clsx('h-full w-full object-cover', className)} style={estilo} />;
 }
 
@@ -145,11 +144,14 @@ export function Visualizador({ midias, urlDe, formato, aoMudar, indiceInicial = 
           if (n !== i) { setI(n); aoMudar?.(n); }
         }}>
         {midias.map((m, k) => {
-          const url = urlDe(m.path);
+          // só a mídia visível e as vizinhas carregam; vídeo só baixa ao dar play
+          const url = Math.abs(k - i) > 1 ? null : urlDe(m.path, m.tipo === 'video' ? undefined : 'media');
+          const poster = m.tipo === 'video' ? urlDe(m.path, 'mini') : null;
+          const temPoster = !!poster && urlEhVariante(poster);
           return (
             <div key={m.path + k} className={clsx('flex w-full shrink-0 snap-center items-center justify-center', alto ? 'aspect-[9/16] max-h-[52dvh] sm:max-h-[64dvh]' : 'aspect-[4/5] max-h-[52dvh] sm:max-h-[64dvh]')}>
               {!url ? <div className="h-full w-full animate-pulse bg-slate-800" />
-                : m.tipo === 'video' ? <video src={url} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+                : m.tipo === 'video' ? <video src={url} controls playsInline preload={temPoster ? 'none' : 'metadata'} poster={temPoster ? poster : undefined} className="h-full w-full object-contain" />
                 : <img src={url} alt={`Mídia ${k + 1}`} className="h-full w-full object-contain" />}
             </div>
           );

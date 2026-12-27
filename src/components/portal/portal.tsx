@@ -8,6 +8,7 @@ import { capaDoPost, ordenarFeed } from '@/lib/feed';
 import { chaveDia, dataHora, diaCurto, diaLongo, hora, periodoTexto } from '@/lib/datas';
 import { mensagemErro } from '@/lib/erros';
 import { baixar, pdfAprovacao } from '@/lib/exportar';
+import { caminhoVariante, type UrlDe } from '@/lib/variantes';
 import { APROVACAO, FORMATOS, type Capa, type Destaque, type Formato, type Midia, type Publicacao } from '@/lib/tipos';
 
 type PostCliente = {
@@ -35,18 +36,28 @@ export function Portal({ token }: { token: string }) {
   const [lote, setLote] = useState(false);
   const chaveNome = `revisor:${token.slice(0, 12)}`;
 
+  const urlsAte = useRef(0);
   const carregar = useCallback(async () => {
     try {
       const r = await fetch(`/api/revisao/${token}`, { cache: 'no-store' });
       const j = await r.json();
       if (!r.ok) { setFalha(j.erro || 'falha'); return null; }
-      setDados(j); setFalha(null);
+      // mantém as URLs já em uso: trocar a cada aprovação faria o navegador baixar tudo de novo
+      const agora = Date.now();
+      const valem = urlsAte.current > agora;
+      if (!valem) urlsAte.current = agora + 100 * 60 * 1000;
+      setDados((antes) => ({ ...j, urls: valem && antes ? { ...j.urls, ...antes.urls } : j.urls })); setFalha(null);
       return j as Dados;
     } catch { setFalha('rede'); return null; }
   }, [token]);
   useEffect(() => { carregar(); try { setNome(localStorage.getItem(chaveNome) || ''); } catch {} }, [carregar, chaveNome]);
 
-  const urlDe = useCallback((p?: string | null) => (p && dados?.urls[p]) || null, [dados]);
+  const urls = dados?.urls;
+  const urlDe = useCallback<UrlDe>((p, v) => {
+    if (!p || !urls) return null;
+    const leve = v ? caminhoVariante(p, v) : null;
+    return (leve && urls[leve]) || urls[p] || null;
+  }, [urls]);
   const posts = dados?.posts || [];
   const planejados = posts.filter((p) => p.tipo === 'planejado');
   const pendentes = planejados.filter((p) => p.aprovacao === 'aguardando').sort((a, b) => a.publicar_em.localeCompare(b.publicar_em));
@@ -105,7 +116,7 @@ export function Portal({ token }: { token: string }) {
       const blob = await pdfAprovacao({
         perfil: { ...perfil(dados), avatarPath: c.avatar_path, destaquesPaths: c.destaques.map((d) => d.capa_path) },
         feed, itens: feed.filter((p) => p.tipo === 'planejado').map((p) => ({ ...p, numero: feed.indexOf(p) + 1 })),
-        obterUrl: async (p) => urlDe(p), marca: { agencia: dados.agencia.nome }, cliente: c.nome, periodo: periodoTexto(planejados), proporcaoGrade: c.proporcao_grade,
+        obterUrl: async (p) => urlDe(p, 'mini'), marca: { agencia: dados.agencia.nome }, cliente: c.nome, periodo: periodoTexto(planejados), proporcaoGrade: c.proporcao_grade,
       });
       baixar(blob, 'planejamento-de-conteudo.pdf');
     } catch (e) { avisar(mensagemErro(e), 'erro'); }
@@ -113,8 +124,8 @@ export function Portal({ token }: { token: string }) {
 
   const perfil = (d: Dados): PerfilVisual => ({
     nome: d.cliente.nome_perfil || d.cliente.nome, usuario: d.cliente.usuario_ig, categoria: d.cliente.categoria, bio: d.cliente.bio, link: d.cliente.link,
-    avatarUrl: urlDe(d.cliente.avatar_path), posts: (d.cliente.posts_base || 0) + feed.filter((p) => p.tipo === 'planejado').length,
-    seguidores: d.cliente.seguidores, seguindo: d.cliente.seguindo, destaques: d.cliente.destaques.map((x) => ({ titulo: x.titulo, url: urlDe(x.capa_path) })),
+    avatarUrl: urlDe(d.cliente.avatar_path, 'mini'), posts: (d.cliente.posts_base || 0) + feed.filter((p) => p.tipo === 'planejado').length,
+    seguidores: d.cliente.seguidores, seguindo: d.cliente.seguindo, destaques: d.cliente.destaques.map((x) => ({ titulo: x.titulo, url: urlDe(x.capa_path, 'mini') })),
   });
 
   if (falha) {
@@ -246,7 +257,7 @@ function ConfirmarLote({ aoConfirmar, aoCancelar }: { aoConfirmar: () => Promise
 }
 
 function FolhaPost({ p, urlDe, aoFechar, garantirNome, decidir, comentar, pendentes }: {
-  p: PostCliente; urlDe: (x?: string | null) => string | null; aoFechar: () => void; garantirNome: (f: () => void) => void;
+  p: PostCliente; urlDe: UrlDe; aoFechar: () => void; garantirNome: (f: () => void) => void;
   decidir: (p: PostCliente, d: 'aprovado' | 'ajustes', c: string, m: number | null) => Promise<boolean>; comentar: (p: PostCliente, t: string, m: number | null, tr: string | null) => Promise<boolean>; pendentes: number;
 }) {
   const [modo, setModo] = useState<null | 'ajuste' | 'comentario'>(null);

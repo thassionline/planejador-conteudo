@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/servidor';
+import { variantesDe } from '@/lib/variantes';
 
 // Portal do cliente. O token é validado no banco a cada chamada (revogado e expirado deixam de funcionar na hora).
 // O cliente nunca escolhe cliente, agência ou status: só o post, a versão que viu e a decisão.
@@ -33,14 +34,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   const d = data as Dados;
   // só assina arquivos da pasta deste cliente
   const paths = new Set<string>();
-  const add = (p?: string | null) => p && p.startsWith(d.prefixo) && paths.add(p);
+  const add = (p?: string | null) => { if (p && p.startsWith(d.prefixo)) { paths.add(p); variantesDe(p).forEach((v) => paths.add(v)); } };
   add(d.cliente.avatar_path);
   d.cliente.destaques?.forEach((x) => add(x.capa_path));
   d.posts.forEach((p) => { p.midias?.forEach((m) => add(m.path)); add(p.capa?.path); });
   const urls: Record<string, string> = {};
-  if (paths.size) {
-    const { data: assinadas } = await adm.storage.from('midias').createSignedUrls([...paths], 7200);
-    assinadas?.forEach((a) => { if (a.path && a.signedUrl) urls[a.path] = a.signedUrl; });
+  const todos = [...paths];
+  for (let i = 0; i < todos.length; i += 200) {
+    const { data: assinadas } = await adm.storage.from('midias').createSignedUrls(todos.slice(i, i + 200), 7200);
+    // versão leve que ainda não existe volta com erro: o portal usa o original
+    assinadas?.forEach((a) => { if (a.path && a.signedUrl && !a.error) urls[a.path] = a.signedUrl; });
   }
   const { prefixo: _p, ...publico } = d as Dados & Record<string, unknown>;
   void _p;

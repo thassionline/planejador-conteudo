@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { LogOut, Users } from 'lucide-react';
 import { ProvedorAgencia, useAgencia } from '@/lib/agencia';
 import { supabaseNavegador } from '@/lib/supabase/navegador';
+import { limparUrls } from '@/lib/midia';
 import { mensagemErro } from '@/lib/erros';
 import { Carregando } from '@/components/ui';
 import { Sino } from './sino';
@@ -56,7 +57,7 @@ function Interno({ children }: { children: ReactNode }) {
             <Link href="/equipe" className="btn hidden sm:inline-flex"><Users size={16} />Equipe e ajustes</Link>
             <Link href="/equipe" className="btn-icone sm:hidden" aria-label="Equipe"><Users size={17} /></Link>
             <Sino />
-            <button className="btn-icone" aria-label="Sair" title="Sair" onClick={async () => { await supabaseNavegador().auth.signOut(); router.replace('/entrar'); }}><LogOut size={17} /></button>
+            <button className="btn-icone" aria-label="Sair" title="Sair" onClick={async () => { limparUrls(); await supabaseNavegador().auth.signOut(); router.replace('/entrar'); }}><LogOut size={17} /></button>
           </div>
         </header>
       )}

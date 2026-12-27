@@ -84,7 +84,7 @@ export function PerfilCliente({ aberto, cliente, aoFechar, aoSalvar }: { aberto:
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2 flex items-center gap-4">
           <button type="button" onClick={() => escolher({ tipo: 'avatar' })} className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borda bg-suave text-texto-2" aria-label="Foto de perfil">
-            {f.avatar_path && urlDe(f.avatar_path) ? <img src={urlDe(f.avatar_path)!} alt="" className="h-full w-full object-cover" /> : <ImagePlus size={22} />}
+            {f.avatar_path && urlDe(f.avatar_path, 'mini') ? <img src={urlDe(f.avatar_path, 'mini')!} alt="" className="h-full w-full object-cover" /> : <ImagePlus size={22} />}
           </button>
           <div className="flex-1">
             <label className="rotulo">Nome do cliente (interno)</label>
@@ -137,7 +137,7 @@ export function PerfilCliente({ aberto, cliente, aoFechar, aoSalvar }: { aberto:
             {f.destaques.map((d, i) => (
               <div key={i} className="flex items-center gap-2">
                 <button type="button" onClick={() => escolher({ tipo: 'destaque', i })} className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borda bg-suave text-texto-2" aria-label="Capa do destaque">
-                  {d.capa_path && urlDe(d.capa_path) ? <img src={urlDe(d.capa_path)!} alt="" className="h-full w-full object-cover" /> : <Plus size={16} />}
+                  {d.capa_path && urlDe(d.capa_path, 'mini') ? <img src={urlDe(d.capa_path, 'mini')!} alt="" className="h-full w-full object-cover" /> : <Plus size={16} />}
                 </button>
                 <input className="campo" value={d.titulo} maxLength={LIMITES.destaque} placeholder="Nome do destaque" onChange={(e) => mudar('destaques', f.destaques.map((x, k) => (k === i ? { ...x, titulo: e.target.value } : x)))} />
                 <span className="w-10 text-right text-[11.5px] text-texto-2">{d.titulo.length}/{LIMITES.destaque}</span>

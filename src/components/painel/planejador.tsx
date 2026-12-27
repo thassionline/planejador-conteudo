@@ -8,7 +8,8 @@ import {
   Loader2, Maximize2, MoreHorizontal, Plus, Receipt, RotateCcw, Send, Share2, Trash2, UserCog, X,
 } from 'lucide-react';
 import { supabaseNavegador } from '@/lib/supabase/navegador';
-import { urlGarantida, useUrls } from '@/lib/midia';
+import { urlParaExportar, useUrls } from '@/lib/midia';
+import type { UrlDe } from '@/lib/variantes';
 import { mensagemErro } from '@/lib/erros';
 import { chaveDia, dataHora, diaCurto, hojeChave, hora, montarInstante, nomeMes, periodoTexto, somarDias, diaDaSemana } from '@/lib/datas';
 import { MODOS_FEED, ordenarFeed, type ModoFeed } from '@/lib/feed';
@@ -199,9 +200,9 @@ export function Planejador({ clienteId }: { clienteId: string }) {
   const proximas = planejados.filter((p) => p.aprovacao !== 'aprovado' && new Date(p.publicar_em).getTime() - Date.now() < 3 * 864e5 && new Date(p.publicar_em) > new Date());
 
   const perfilVisual = (c: Cliente): PerfilVisual & { avatarPath: string | null; destaquesPaths: (string | null | undefined)[] } => ({
-    nome: c.nome_perfil || c.nome, usuario: c.usuario_ig, categoria: c.categoria, bio: c.bio, link: c.link, avatarUrl: urlDe(c.avatar_path),
+    nome: c.nome_perfil || c.nome, usuario: c.usuario_ig, categoria: c.categoria, bio: c.bio, link: c.link, avatarUrl: urlDe(c.avatar_path, 'mini'),
     posts: feed.length + (c.posts_base || 0) - feed.filter((p) => p.tipo === 'existente').length, seguidores: c.seguidores, seguindo: c.seguindo,
-    destaques: (c.destaques || []).map((d) => ({ titulo: d.titulo, url: urlDe(d.capa_path) })), avatarPath: c.avatar_path, destaquesPaths: (c.destaques || []).map((d) => d.capa_path),
+    destaques: (c.destaques || []).map((d) => ({ titulo: d.titulo, url: urlDe(d.capa_path, 'mini') })), avatarPath: c.avatar_path, destaquesPaths: (c.destaques || []).map((d) => d.capa_path),
   });
 
   // ---------- exportações ----------
@@ -214,7 +215,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
       const per = periodoTexto(feed.filter((p) => p.tipo === 'planejado')) || nomeMes(Number(ref.slice(0, 4)), Number(ref.slice(5, 7)) - 1);
       const base = nomeArquivo(`${cliente.nome}-${per}`);
       if (tipo === 'imagem') {
-        const c = await desenharFeed(perfilVisual(cliente), feed, urlGarantida, { marca, cliente: cliente.nome, periodo: per, proporcaoGrade: cliente.proporcao_grade });
+        const c = await desenharFeed(perfilVisual(cliente), feed, urlParaExportar, { marca, cliente: cliente.nome, periodo: per, proporcaoGrade: cliente.proporcao_grade });
         return compartilharOuBaixar(await canvasParaBlob(c, 'image/jpeg', 0.9), `feed-${base}.jpg`);
       }
       if (tipo === 'comprovante') {
@@ -243,7 +244,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
         (data || []).forEach((x: { post_id: string; versao: number; acao: string; revisor_nome: string; criado_em: string }) => (historico[x.post_id] ||= []).push({ quando: x.criado_em, texto: `v${x.versao} ${x.acao === 'aprovado' ? 'aprovada' : 'ajuste pedido'} por ${x.revisor_nome}` }));
       }
       const blob = await pdfAprovacao({
-        perfil: perfilVisual(cliente), feed, itens: [...itens, ...extras].map((p) => ({ ...p, historico: historico[p.id] })), obterUrl: urlGarantida,
+        perfil: perfilVisual(cliente), feed, itens: [...itens, ...extras].map((p) => ({ ...p, historico: historico[p.id] })), obterUrl: urlParaExportar,
         marca, cliente: cliente.nome, periodo: per, proporcaoGrade: cliente.proporcao_grade, comHistorico: tipo === 'pdf-historico',
       });
       return compartilharOuBaixar(blob, `planejamento-${base}.pdf`);
@@ -460,7 +461,7 @@ export function Planejador({ clienteId }: { clienteId: string }) {
   );
 }
 
-function Lixeira({ aberto, cliente, aoFechar, aoRestaurar, urlDe }: { aberto: boolean; cliente: Cliente; aoFechar: () => void; aoRestaurar: () => void; urlDe: (p?: string | null) => string | null }) {
+function Lixeira({ aberto, cliente, aoFechar, aoRestaurar, urlDe }: { aberto: boolean; cliente: Cliente; aoFechar: () => void; aoRestaurar: () => void; urlDe: UrlDe }) {
   const [itens, setItens] = useState<Post[]>([]);
   const [apagar, setApagar] = useState<Post | null>(null);
   const carregar = useCallback(async () => {

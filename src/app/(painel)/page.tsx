@@ -85,7 +85,7 @@ export default function Clientes() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {lista.map((c) => {
             const r = resumo[c.id];
-            const av = urlDe(c.avatar_path);
+            const av = urlDe(c.avatar_path, 'mini');
             return (
               <Link key={c.id} href={`/c/${c.id}`} className="cartao block p-4 transition hover:border-principal/40">
                 <div className="flex items-center gap-3">
